@@ -5,6 +5,13 @@ called AutoBid. It models auction listings, bids, vehicles and
 dealers on Snowflake and publishes one governed **conversion (sell-through) rate**,
 plus GMV, median sale price, fee revenue and days-to-sell, to an executive dashboard.
 
+## Dashboard preview
+Live Streamlit dashboard running inside Snowflake on the same tables (`streamlit/streamlit_app.py`).
+It mirrors the LookML dashboard: one conversion definition, the KPIs, charts, and the fanout proof.
+
+![KPIs and charts](images/dashboard_1.png)
+![Fanout check and top sellers](images/dashboard_2.png)
+
 ## Why this project exists
 At Citi, the same conversion rate showed three different values on three Domo cards,
 because people had copied the Beast Mode instead of editing the main one (one copy
@@ -37,6 +44,7 @@ Looker dashboard: AutoBid Auction Performance
 | `sql/01_create_tables.sql` | Snowflake DDL |
 | `sql/02_sample_data.sql` | Synthetic demo data |
 | `sql/03_validation_checks.sql` | Reconciliation queries: Looker numbers vs raw SQL |
+| `streamlit/streamlit_app.py` | Streamlit-in-Snowflake dashboard (KPIs, charts, fanout proof) |
 | `docs/interview_walkthrough.md` | How to explain the project in an interview |
 
 ## Key metrics (defined once in `listings`)
