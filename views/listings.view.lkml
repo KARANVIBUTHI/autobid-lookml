@@ -99,6 +99,13 @@ view: listings {
     value_format_name: decimal_1
   }
 
+  # Fee earned per sold unit
+  measure: fee_revenue_per_unit {
+    type: number
+    sql: ${fee_revenue} / NULLIF(${units_sold}, 0) ;;
+    value_format_name: usd_0
+  }
+
   set: detail {
     fields: [listing_id, vin, auction_date, channel, status, sale_price]
   }
