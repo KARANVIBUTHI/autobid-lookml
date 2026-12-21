@@ -94,3 +94,23 @@ Run, in order: `sql/01_create_tables.sql` → `sql/02_sample_data.sql`.
 ### 4. Validate
 Run `sql/03_validation_checks.sql` and compare it with the dashboard tiles (same 90-day window).
 Conversion, GMV and median should match exactly.
+
+---
+
+## Results (Snowflake run, Dec 2026, last 90 days)
+Data generated with `sql/02_sample_data.sql` (random, so a re-run gives slightly different values).
+Numbers from `sql/03_validation_checks.sql`:
+
+| Check | Value |
+|---|---|
+| Units sold / eligible listings | 682 / 976 |
+| Conversion rate | 69.9% |
+| GMV (correct, listing grain) | $18,855,672 |
+| Median / average sale price | $27,421 / $27,648 |
+| **GMV from a naive join with bids** | **$85,589,507** |
+| **Fanout multiplier** | **4.5x** |
+| Orphan listings (no vehicle) | 0 |
+
+**What this proves:** joining `fct_bids` (one-to-many) in plain SQL overstates GMV by about 4.5x.
+In the LookML model, every view has a `primary_key` and the join is declared `one_to_many`,
+so Looker applies symmetric aggregates and GMV stays at the correct listing-grain value.

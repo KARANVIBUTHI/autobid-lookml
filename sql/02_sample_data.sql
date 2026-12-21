@@ -1,7 +1,9 @@
 -- Synthetic demo data generator
 -- 50 dealers, 2000 vehicles/listings
+USE WAREHOUSE COMPUTE_WH;
 USE SCHEMA AUTOBID_DEMO.ANALYTICS;
 
+-- Dealers
 INSERT INTO dim_dealers
 SELECT 'D' || LPAD(SEQ4(), 3, '0'),
        'Dealer ' || SEQ4(),
@@ -10,6 +12,7 @@ SELECT 'D' || LPAD(SEQ4(), 3, '0'),
        ARRAY_CONSTRUCT('OH','TN','TX','CA','NY','IL')[UNIFORM(0,5,RANDOM())]::STRING
 FROM TABLE(GENERATOR(ROWCOUNT => 50));
 
+-- Vehicles
 INSERT INTO dim_vehicles
 SELECT 'VIN' || LPAD(SEQ4(), 6, '0'),
        ARRAY_CONSTRUCT('Toyota','Ford','Honda','Chevrolet','Lexus')[UNIFORM(0,4,RANDOM())]::STRING,
@@ -19,7 +22,7 @@ SELECT 'VIN' || LPAD(SEQ4(), 6, '0'),
        UNIFORM(10, 50, RANDOM()) / 10
 FROM TABLE(GENERATOR(ROWCOUNT => 2000));
 
--- Status: ~65% sold, ~5% cancelled
+-- Listings: ~65% sold, ~5% cancelled
 INSERT INTO fct_auction_listings
   (listing_id, vin, seller_dealer_id, buyer_dealer_id, listed_ts, auction_ts,
    channel, status, floor_price, sale_price, buyer_fee, seller_fee)
@@ -44,14 +47,28 @@ SELECT 'L' || LPAD(n, 6, '0'),
        IFF(r <= 65, 150, 0)
 FROM base;
 
--- 1 to 8 bids per non-cancelled listing
+-- Bids: 1 to 8 per non-cancelled listing
 INSERT INTO fct_bids
+WITH l AS (
+  SELECT listing_id, floor_price, auction_ts,
+         UNIFORM(1, 8, RANDOM()) AS n_bids
+  FROM fct_auction_listings
+  WHERE status <> 'cancelled'
+),
+g AS (
+  SELECT SEQ4() + 1 AS k
+  FROM TABLE(GENERATOR(ROWCOUNT => 8))
+)
 SELECT 'B' || l.listing_id || '_' || g.k,
        l.listing_id,
        'D' || LPAD(UNIFORM(0,49,RANDOM()), 3, '0'),
        l.floor_price * (0.9 + g.k * 0.02),
        DATEADD(minute, g.k, l.auction_ts)
-FROM fct_auction_listings l
-JOIN (SELECT SEQ4() + 1 AS k FROM TABLE(GENERATOR(ROWCOUNT => 8))) g
-  ON g.k <= UNIFORM(1,8,RANDOM())
-WHERE l.status <> 'cancelled';
+FROM l
+JOIN g ON g.k <= l.n_bids;
+
+-- Quick check
+SELECT status, COUNT(*) AS listings
+FROM fct_auction_listings
+GROUP BY 1
+ORDER BY 2 DESC;
